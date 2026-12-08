@@ -88,8 +88,8 @@ void mostrarNivel(const vector<vector<char> >& matriz) {
 //Dibujar jugador
 
 void dibujar_jugador(const vector<vector<char>>& mapa, const variable_jugador& jugador){
-	for(i=0;i<(int)mapa.size();i++){
-		for(j=0;j<(int)mapa[i].size();j++){
+	for(int i=0;i<(int)mapa.size();i++){
+		for(int j=0;j<(int)mapa[i].size();j++){
 
 			if(i==jugador.posicion_fila && j==jugador.posicion_columna){
 				cout<<'P';
@@ -176,7 +176,7 @@ void iniciar_partida(){
 			jugando=false;
 		}
 		else{
-			//poner acá la condicional para verificar si la sgte posición es una pared, tesoro, etc :v
+			//poner acá la función del movimiento del jugador :v
 		}
 	}
 
