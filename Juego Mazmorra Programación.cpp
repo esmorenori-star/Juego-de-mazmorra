@@ -7,9 +7,21 @@
 
 using namespace std;
 
-//Desplegar menu inicial
+//---------INICIO FUNCIONES---------
+
+
 int EleccionMenu;
 
+struct variable_jugador //Definición del estado del jugador como variable compuesta
+{
+	int posicion_fila;
+	int posicion_columna;
+	int vidas;
+	int llaves;
+	int tesoros;
+};
+
+//Desplegar menú inicial
 int DesplegarMenu(){
 	cout<< "----JUEGO DE MAZMORRA"<<endl;
 	cout<< "Menu de juego: "<<endl;
@@ -30,11 +42,11 @@ int DesplegarMenu(){
 
 //Cargar el nivel que se va a jugar
 
-vector<vector<char> > cargarNivel(string nombreNivel) {
+vector<vector<char>> cargarNivel(string nombreNivel) {
 
     vector<vector<char> > matriz;
 
-    string ruta = "niveles predeterminados/" + nombreNivel;
+    string ruta = "Niveles predeterminados/" + nombreNivel;
 	ifstream archivo(ruta.c_str());
 
     if (!archivo.is_open()) {
@@ -73,12 +85,110 @@ void mostrarNivel(const vector<vector<char> >& matriz) {
     }
 }
 
+//Dibujar jugador
+
+void dibujar_jugador(const vector<vector<char>>& mapa, const variable_jugador& jugador){
+	for(i=0;i<(int)mapa.size();i++){
+		for(j=0;j<(int)mapa[i].size();j++){
+
+			if(i==jugador.posicion_fila && j==jugador.posicion_columna){
+				cout<<'P';
+			}
+			else{
+				cout<<mapa[i][j];	
+			}
+		}
+	}
+}
 
 
+//Movimiento del jugador
+
+void mover_jugador(const vector<vector<char>>& mapa, variable_jugador& jugador, char tecla){
+
+	int nueva_fila=jugador.posicion_fila;
+	int nueva_columna=jugador.posicion_columna;
+
+	if(tecla=='w'||tecla=='W'){
+		nueva_fila--;
+	}
+	else if (tecla=='s'||tecla=='S')
+	{
+		nueva_fila++;
+	}
+	else if (tecla=='d'||tecla=='D')
+	{
+		nueva_columna++;
+	}
+	else if (tecla=='s'||tecla=='S')
+	{
+		nueva_columna--;
+	}
+	else{
+		cout<<"Tecla nó valida para movimiento"<<endl;
+		return;
+	}
+	
+	
+	
+	
+}
+
+//Opción 1 del menú: Iniciar una nueva partida
+
+void iniciar_partida(){
+
+	vector<vector<char>> mapa=cargarNivel("Nivel 1.txt");
+
+	if(mapa.empty()){
+		cout<<"No se pudo iniciar la partida, no hay nivel a cargar"<<endl;
+		return;
+	}
+	variable_jugador jugador;
+	jugador.posicion_fila=1;
+	jugador.posicion_columna=1;
+	jugador.vidas=3;
+	jugador.llaves=0;
+	jugador.tesoros=0;
+
+	for(int i=0;i<(int)mapa.size();i++){
+		for(int j=0;j<(int)mapa[i].size();j++){
+			if(mapa[i][j]=='P'){
+				jugador.posicion_fila=i;
+				jugador.posicion_columna=j;
+				mapa[i][j]='.';
+			}
+		}
+	}
+
+	bool jugando=true;
+	while(jugando){
+		mostrarNivel(mapa);
+		cout<<"Vidas: "<<jugador.vidas;
+		cout<<"--Llaves: "<<jugador.llaves;
+		cout<<"--Tesoros: "<<jugador.tesoros<<endl;
+
+		char tecla;
+		cout<<"Mover con WASD o presionar Q para salir al menú: ";
+		cin>>tecla;
+
+		if(tecla=='q'||tecla=='Q'){
+			jugando=false;
+		}
+		else{
+			//poner acá la condicional para verificar si la sgte posición es una pared, tesoro, etc :v
+		}
+	}
+
+}
 
 void GuardarPartida(){
 	
 }
+
+//---------FIN FUNCIONES---------
+
+//ALGORITMO PRINCIPAL
 
 
 int main () {
@@ -89,7 +199,7 @@ int main () {
 		DesplegarMenu();
 		switch(EleccionMenu){
 			case 1:
-				
+				iniciar_partida();
 				
 				break;
 			case 2:
