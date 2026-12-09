@@ -98,13 +98,14 @@ void dibujar_jugador(const vector<vector<char>>& mapa, const variable_jugador& j
 				cout<<mapa[i][j];	
 			}
 		}
+		cout<<endl;
 	}
 }
 
 
 //Movimiento del jugador
 
-void mover_jugador(const vector<vector<char>>& mapa, variable_jugador& jugador, char tecla){
+void mover_jugador(vector<vector<char>>& mapa, variable_jugador& jugador, char tecla){
 
 	int nueva_fila=jugador.posicion_fila;
 	int nueva_columna=jugador.posicion_columna;
@@ -120,14 +121,62 @@ void mover_jugador(const vector<vector<char>>& mapa, variable_jugador& jugador, 
 	{
 		nueva_columna++;
 	}
-	else if (tecla=='s'||tecla=='S')
+	else if (tecla=='a'||tecla=='A')
 	{
 		nueva_columna--;
 	}
 	else{
-		cout<<"Tecla nó valida para movimiento"<<endl;
+		cout<<"Tecla no válida para movimiento"<<endl;
 		return;
 	}
+
+
+
+	if( nueva_fila<0 || nueva_fila >=(int)mapa.size() || nueva_columna<0 || nueva_columna>=(int)mapa[nueva_fila].size()){
+		cout<<"No puedes salirte del mapa."<<endl;
+		return;
+	}
+
+	char direccion=mapa[nueva_fila][nueva_columna]; //Variable que guarda lo que hay en la posición a la que se dirige
+
+	if(direccion=='#'){ //Colisión con pared
+		cout<<"Hay una pared, no se puede avanzar."<<endl;
+		return;
+	}
+	
+	//Actualización de posición
+	jugador.posicion_fila=nueva_fila;
+	jugador.posicion_columna=nueva_columna;
+
+	//Verificación de contenido de casillas
+
+	if(direccion=='$'){
+		jugador.tesoros++;
+		mapa[nueva_fila][nueva_columna]='.';
+		cout<<"Recogiste un tesoro."<<endl;
+
+	}
+	else if (direccion=='^')
+	{
+		jugador.vidas--;
+		cout<<"Caíste en una trampa, -1 vida."<<endl;
+	}
+	else if (direccion=='K')
+	{
+		jugador.llaves++;
+		mapa[nueva_fila][nueva_columna]='.';
+		cout<<"¡Has encontrado una llave!"<<endl;
+	}
+	else if (direccion=='E')
+	{
+		if(jugador.llaves==0){
+			cout<<"Encontraste la salida, pero no tienes llaves en tu inventario."<<endl;
+
+		}else{
+			cout<<"Felicidades, has encontrado la salida."<<endl;
+		}
+	}
+	
 	
 	
 	
@@ -163,7 +212,7 @@ void iniciar_partida(){
 
 	bool jugando=true;
 	while(jugando){
-		mostrarNivel(mapa);
+		dibujar_jugador(mapa,jugador);
 		cout<<"Vidas: "<<jugador.vidas;
 		cout<<"--Llaves: "<<jugador.llaves;
 		cout<<"--Tesoros: "<<jugador.tesoros<<endl;
@@ -176,7 +225,12 @@ void iniciar_partida(){
 			jugando=false;
 		}
 		else{
-			//poner acá la función del movimiento del jugador :v
+			mover_jugador(mapa,jugador,tecla);
+
+			if(jugador.vidas<=0){
+				cout<<"Te quedaste sin vidas, fin del juego."<<endl;
+				jugando=false;
+			}
 		}
 	}
 
