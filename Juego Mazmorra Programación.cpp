@@ -235,8 +235,33 @@ void iniciar_partida(){
 	}
 
 }
+//Función para guardar los niveles ya jugados
+void GuardarPartida(const string& nombreNivel){
+	ifstream lectura("niveles_jugados.txt");
+	string nivelRegistrado;
 
-void GuardarPartida(){
+	while(getline(lectura,nivelRegistrado)){
+
+		if(nivelRegistrado == nombreNivel){
+			lectura.close();
+
+			return;
+		}
+	}
+	lectura.close();
+//se abre el archivo en modo ios::app (append) para añadir el final sin borrar lo anterior
+	ofstream archivo("niveles_jugados.txt", ios::app);
+//se verifica que el archivo se haya abierto correctamente antes de escribir
+	if(archivo.is_open()){
+		archivo << nombreNivel << endl;//guarda el identificador del nivel jugado 
+        archivo.close();
+
+	}else{
+		cout << "Error al abrir niveles_jugados.txt para guardar el progreso." <<endl;
+
+	}
+
+
 	
 }
 
@@ -246,30 +271,30 @@ void GuardarPartida(){
 
 
 int main () {
-	bool ejecucion = true;
+	bool ejecucion = true;// Controla si el programa sigue activo en el menú principal
 	
 	while(ejecucion){
 		
-		DesplegarMenu();
+		DesplegarMenu();// Muestra las opciones y actualiza EleccionMenu
 		switch(EleccionMenu){
-			case 1:
+			case 1:// Inicia una nueva partida (y registra el nivel jugado desde iniciar_partida)
 				iniciar_partida();
 				
 				break;
-			case 2:
+			case 2:// Pendiente: lógica para reanudar partida guardada
 				
 				
 				break;
-			case 3:
+			case 3:// Pendiente: mostrar estadísticas y ranking del juego
 				
 				
 				break;
-			case 4:
+			case 4:// Finaliza el bucle principal y cierra el juego
 				
 				ejecucion = false;
 				cout<<"JUEGO CERRADO";
 				break;
-			default:
+			default:// Captura números fuera de rango o entradas no válidas
 				
 				
 				cout<<"Comando invalido. Ingrese una opcion valida. \n "<<endl;
