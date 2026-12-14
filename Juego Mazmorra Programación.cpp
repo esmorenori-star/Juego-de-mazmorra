@@ -82,15 +82,43 @@ void mostrarNivel(const vector<vector<char> >& matriz) {
     }
 }
 
-// Dibujar jugador
-void dibujar_jugador(const vector<vector<char> >& mapa, const variable_jugador& jugador){
+// FUNCION RECURSIVA (Niebla de guerra):
+// Propaga la vision del jugador casilla por casilla segun su alcance de "vision".
+// Revela las paredes con las que choca, pero no atraviesa muros para ver el otro lado.
+void revelar_niebla_recursiva(const vector<vector<char> >& mapa, vector<vector<bool> >& niebla, int fila, int col, int alcance) {
+    // Caso base 1: fuera de los limites del mapa o sin alcance restante
+    if (fila < 0 || fila >= (int)mapa.size() || col < 0 || col >= (int)mapa[fila].size() || alcance < 0) {
+        return;
+    }
+
+    // Marca la casilla actual como explorada
+    niebla[fila][col] = true;
+
+    // Caso base 2: si es una pared '#', se muestra el muro pero la luz no pasa a traves de el
+    if (mapa[fila][col] == '#') {
+        return;
+    }
+
+    // Llamadas recursivas hacia las 4 direcciones adyacentes reduciendo el alcance
+    revelar_niebla_recursiva(mapa, niebla, fila - 1, col, alcance - 1); // Arriba
+    revelar_niebla_recursiva(mapa, niebla, fila + 1, col, alcance - 1); // Abajo
+    revelar_niebla_recursiva(mapa, niebla, fila, col - 1, alcance - 1); // Izquierda
+    revelar_niebla_recursiva(mapa, niebla, fila, col + 1, alcance - 1); // Derecha
+}
+
+// Dibuja el mapa en consola aplicando la niebla de guerra:
+// muestra 'P' para el jugador, el elemento real si ya fue explorado, o '?' si sigue oculto.
+void dibujar_jugador(const vector<vector<char> >& mapa, const vector<vector<bool> >& niebla, const variable_jugador& jugador){
     for(int i=0;i<(int)mapa.size();i++){
         for(int j=0;j<(int)mapa[i].size();j++){
             if(i==jugador.posicion_fila && j==jugador.posicion_columna){
                 cout<<'P';
             }
-            else{
+            else if(niebla[i][j]){
                 cout<<mapa[i][j];
+            }
+            else{
+                cout<<'?';
             }
         }
         cout<<endl;
@@ -246,6 +274,12 @@ void iniciar_partida(bool reanudar=false){
             return;
         }
 
+        // Matriz paralela de niebla de guerra: false = oculto, true = explorado
+        vector<vector<bool> > niebla(mapa.size());
+        for(int i=0;i<(int)mapa.size();i++){
+            niebla[i].assign(mapa[i].size(), false);
+        }
+
         jugador.llaves=0;
         jugador.posicion_fila=1;
         jugador.posicion_columna=1;
@@ -260,11 +294,14 @@ void iniciar_partida(bool reanudar=false){
             }
         }
 
+        // Revela de forma recursiva el campo de vision inicial (alcance de 2 casillas)
+        revelar_niebla_recursiva(mapa, niebla, jugador.posicion_fila, jugador.posicion_columna, 2);
+
         cout<<"---- NIVEL "<<nivel<<" ----"<<endl;
         bool jugando=true;
 
         while(jugando){
-            dibujar_jugador(mapa,jugador);
+            dibujar_jugador(mapa, niebla, jugador);
             cout<<"Vidas: "<<jugador.vidas;
             cout<<"--Llaves: "<<jugador.llaves;
             cout<<"--Tesoros: "<<jugador.tesoros<<endl;
@@ -276,7 +313,12 @@ void iniciar_partida(bool reanudar=false){
                 return;
             }
 
-            if(mover_jugador(mapa,jugador,tecla)){
+            bool nivel_completado = mover_jugador(mapa,jugador,tecla);
+
+            // Actualiza recursivamente la niebla tras el movimiento del jugador
+            revelar_niebla_recursiva(mapa, niebla, jugador.posicion_fila, jugador.posicion_columna, 2);
+
+            if(nivel_completado){
                 jugando=false;
             }
 
