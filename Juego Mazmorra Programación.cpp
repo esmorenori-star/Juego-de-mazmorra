@@ -4,6 +4,8 @@
 #include <vector>
 #include <fstream>
 #include <sstream>
+#include <chrono>
+#include <algorithm>
 
 using namespace std;
 
@@ -18,6 +20,13 @@ struct variable_jugador
     int vidas;
     int llaves;
     int tesoros;
+};
+
+struct registro_ranking{
+	string n_usuario;
+	int nivel;
+	int tesoros;
+	int tiempo_s;
 };
 
 // Desplegar menu inicial
@@ -168,14 +177,46 @@ bool GuardarPartida(int siguienteNivel, const variable_jugador& jugador){
     return true;
 }
 
+
+//Función para guardar el ranking en un archivo
+void guardar_estadistica(const string& usuario,int nivel, int tesoros, int tiempo_s){
+	string nombre_vacio=usuario;
+	for (int i=0;i<(int)nombre_vacio.size();i++){
+		if(nombre_vacio[i]==' '){
+			nombre_vacio[i]='_';
+		}
+
+	}
+
+	if(nombre_vacio.empty()){
+		nombre_vacio="Jugador";
+
+	}
+
+	ofstream archivo("Estadisticas/ranking.txt",ios::app);
+	if(!archivo.is_open()){
+		cout<<"No se pudo abrir el archivo para guardar."<<endl;
+		return;
+	}
+	archivo<<nombre_vacio<<" "<<nivel<<" "<<tesoros<<" "<<tiempo_s<<endl;
+	archivo.close();
+	
+}
+
+
 // La opcion 1 usa los valores iniciales. La opcion 2 lee el archivo.
 void iniciar_partida(bool reanudar=false){
     int nivel=1;
+	string usuario;
     variable_jugador jugador;
     jugador.vidas=3;
     jugador.tesoros=0;
 
-    if(reanudar){
+	//Pedir nombre al usuario para ranking e inicio de conteo de tiempo
+	cout<<"Ingrese su nombre de usuario"<<endl;
+	cin>>usuario;
+	auto inicio_tiempo = chrono::steady_clock::now();
+	if(reanudar){
 
         ifstream archivo("Partidas guardadas/Partida.txt");
 
@@ -185,6 +226,14 @@ void iniciar_partida(bool reanudar=false){
             return;
         }
     }
+
+	//Fin de conteo de tiempo
+	auto registrarFinal = [&]() {
+        auto finTiempo = chrono::steady_clock::now();
+        int segundos = (int)chrono::duration_cast<chrono::seconds>(finTiempo - inicio_tiempo).count();
+        guardar_estadistica(usuario, nivel, jugador.tesoros, segundos);
+    };
+
 
     // Este ciclo permite pasar de un nivel al siguiente.
     while(true){
@@ -233,11 +282,12 @@ void iniciar_partida(bool reanudar=false){
 
             if(jugador.vidas<=0){
                 cout<<"Te quedaste sin vidas, fin del juego."<<endl;
+				registrarFinal();
                 return;
             }
         }
 
-        cout<<"\nFelicidades, terminaste el Nivel "<<nivel<<"!"<<endl;
+        cout<<"\nFelicidades, terminaste el nivel "<<nivel<<"!"<<endl;
         nivel++;
 
         // Se puede guardar el avance aunque el siguiente mapa aun no exista.
@@ -275,6 +325,52 @@ void iniciar_partida(bool reanudar=false){
     }
 }
 
+
+
+
+//Función para determinar el orden del ranking
+bool comparacion_ranking(const registro_ranking& a, const registro_ranking& b){
+	if(a.nivel!=b.nivel) return a.nivel>b.nivel;
+	if(a.tesoros!=b.tesoros) return a.tesoros>b.tesoros;
+	return a.tiempo_s<b.tiempo_s;
+}
+
+//Función para mostrar estadísticas y rankings a petición
+void mostrar_ranking(){
+	ifstream archivo("Estadisticas/ranking.txt");
+	if(!archivo.is_open()){
+		cout<<"No se pudo abrir el archivo del ranking o no hay estadísticas guardadas."<<endl;
+		return;
+	}
+
+	vector<registro_ranking> registros;
+    registro_ranking r;
+    while (archivo >> r.n_usuario >> r.nivel >> r.tesoros >> r.tiempo_s) {
+        registros.push_back(r);
+	}
+	archivo.close();
+
+	if(registros.empty()){
+		cout<<"El archivo de ranking está vacío"<<endl;
+		return;
+	}
+
+	sort(registros.begin(), registros.end(), comparacion_ranking);
+
+	//Se muestran las estadisticas
+
+	cout<<"------ ESTADISTICAS Y RANKING ------"<<endl;
+	for(int i=0;i<(int)registros.size();i++){
+		int minutos = registros[i].tiempo_s / 60;
+        int segundos = registros[i].tiempo_s % 60;
+		cout<<i+1<<". "<<registros[i].n_usuario;
+		cout<<" | Nivel: "<<registros[i].nivel;
+		cout<<" | Tesoros: "<<registros[i].tesoros;
+		cout<<" | Tiempo: "<<minutos<<"m "<<segundos<<"s"<<endl;
+	}
+	cout<<endl;
+
+}
 //---------FIN FUNCIONES---------
 
 // ALGORITMO PRINCIPAL
@@ -294,6 +390,7 @@ int main(){
                 break;
 
             case 3:
+				mostrar_ranking();
                 break;
 
             case 4:
