@@ -206,7 +206,7 @@ bool GuardarPartida(int siguienteNivel, const variable_jugador& jugador){
 }
 
 
-//Función para guardar el ranking en un archivo
+//Funcion para guardar el ranking en un archivo
 void guardar_estadistica(const string& usuario,int nivel, int tesoros, int tiempo_s){
 	string nombre_vacio=usuario;
 	for (int i=0;i<(int)nombre_vacio.size();i++){
@@ -370,14 +370,14 @@ void iniciar_partida(bool reanudar=false){
 
 
 
-//Función para determinar el orden del ranking
+//Funcion para determinar el orden del ranking
 bool comparacion_ranking(const registro_ranking& a, const registro_ranking& b){
 	if(a.nivel!=b.nivel) return a.nivel>b.nivel;
 	if(a.tesoros!=b.tesoros) return a.tesoros>b.tesoros;
 	return a.tiempo_s<b.tiempo_s;
 }
 
-//Función para mostrar estadísticas y rankings a petición
+//Funcion para mostrar estadisticas y rankings a peticion
 void mostrar_ranking(){
 	ifstream archivo("Estadisticas/ranking.txt");
 	if(!archivo.is_open()){
