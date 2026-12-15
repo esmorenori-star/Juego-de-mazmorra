@@ -107,7 +107,7 @@ void revelar_niebla_recursiva(const vector<vector<char> >& mapa, vector<vector<b
 }
 
 // Dibuja el mapa en consola aplicando la niebla de guerra:
-// muestra 'P' para el jugador, el elemento real si ya fue explorado, o '?' si sigue oculto.
+// muestra 'P' para el jugador, el elemento real si ya fue explorado, o un espacio vacío si sigue oculto.
 void dibujar_jugador(const vector<vector<char> >& mapa, const vector<vector<bool> >& niebla, const variable_jugador& jugador){
     for(int i=0;i<(int)mapa.size();i++){
         for(int j=0;j<(int)mapa[i].size();j++){
@@ -118,7 +118,7 @@ void dibujar_jugador(const vector<vector<char> >& mapa, const vector<vector<bool
                 cout<<mapa[i][j];
             }
             else{
-                cout<<'?';
+                cout<<' ';
             }
         }
         cout<<endl;
@@ -189,11 +189,11 @@ bool mover_jugador(vector<vector<char> >& mapa, variable_jugador& jugador, char 
 
 // Guardar partida al terminar un nivel.
 // La carpeta "Partidas guardadas" debe estar creada previamente.
-bool GuardarPartida(int siguienteNivel, const variable_jugador& jugador){
+bool guardarpartida(int siguientenivel, const variable_jugador& jugador){
 
     ofstream archivo("Partidas guardadas/Partida.txt");
 
-    archivo<<siguienteNivel<<" "<<jugador.vidas<<" "<<jugador.tesoros<<endl;
+    archivo<<siguientenivel<<" "<<jugador.vidas<<" "<<jugador.tesoros<<endl;
     archivo.close();
 
     if(archivo.fail()){
@@ -201,32 +201,76 @@ bool GuardarPartida(int siguienteNivel, const variable_jugador& jugador){
         return false;
     }
 
-    cout<<"Partida guardada para comenzar el Nivel "<<siguienteNivel<<"."<<endl;
+    cout<<"Partida guardada para comenzar el Nivel "<<siguientenivel<<"."<<endl;
     return true;
 }
+//Función para normalizar el nombre de usuario
 
+string normalizar_usuario (const string& usuario){
+	string nombre_limpio=usuario;
+	for(int i=0;i<(int)nombre_limpio.size();i++){
+		if (nombre_limpio[i]==' '){
+			nombre_limpio[i]='_';
 
-//Funcion para guardar el ranking en un archivo
-void guardar_estadistica(const string& usuario,int nivel, int tesoros, int tiempo_s){
-	string nombre_vacio=usuario;
-	for (int i=0;i<(int)nombre_vacio.size();i++){
-		if(nombre_vacio[i]==' '){
-			nombre_vacio[i]='_';
 		}
+	}
+	if(nombre_limpio.empty()){
+		nombre_limpio="Jugador";
+	}
+	return nombre_limpio;
+}
+
+//Funcion para guardar y actualizar el ranking en un archivo
+void guardar_estadistica(const string& usuario,int nivel, int tesoros, int tiempo_s){
+
+	string nombre_limpio=normalizar_usuario(usuario);
+
+	vector<registro_ranking>registros;
+	ifstream entrada("Estadisticas/ranking.txt");
+	registro_ranking temp;
+	while (entrada>>temp.n_usuario>>temp.nivel>>temp.tesoros>>temp.tiempo_s){
+		registros.push_back(temp);
+	}
+
+	entrada.close();
+
+	bool encontrado=false;
+	for(int i=0;i<(int)registros.size();i++){
+		if (registros[i].n_usuario==nombre_limpio){
+			registros[i].nivel=nivel;
+			registros[i].tesoros=tesoros;
+			registros[i].tiempo_s=tiempo_s;
+			encontrado=true;
+			break;
+		}
+	}
+
+	if (!encontrado){
+
+		registro_ranking nuevo;
+		nuevo.n_usuario=nombre_limpio;
+		nuevo.nivel=nivel;
+		nuevo.tesoros=tesoros;
+		nuevo.tiempo_s=tiempo_s;
+		registros.push_back(nuevo);
+
 
 	}
 
-	if(nombre_vacio.empty()){
-		nombre_vacio="Jugador";
 
-	}
-
-	ofstream archivo("Estadisticas/ranking.txt",ios::app);
+	ofstream archivo("Estadisticas/ranking.txt");
 	if(!archivo.is_open()){
 		cout<<"No se pudo abrir el archivo para guardar."<<endl;
 		return;
 	}
-	archivo<<nombre_vacio<<" "<<nivel<<" "<<tesoros<<" "<<tiempo_s<<endl;
+
+	for(int i=0;i<(int)registros.size();i++){
+		archivo<<registros[i].n_usuario<<" ";
+		archivo<<registros[i].nivel<<" ";
+		archivo<<registros[i].tesoros<<" ";
+		archivo<<registros[i].tiempo_s<<endl;
+	}
+	
 	archivo.close();
 	
 }
@@ -256,7 +300,7 @@ void iniciar_partida(bool reanudar=false){
     }
 
 	//Fin de conteo de tiempo
-	auto registrarFinal = [&]() {
+	auto registrarfinal = [&]() {
         auto finTiempo = chrono::steady_clock::now();
         int segundos = (int)chrono::duration_cast<chrono::seconds>(finTiempo - inicio_tiempo).count();
         guardar_estadistica(usuario, nivel, jugador.tesoros, segundos);
@@ -319,12 +363,13 @@ void iniciar_partida(bool reanudar=false){
             revelar_niebla_recursiva(mapa, niebla, jugador.posicion_fila, jugador.posicion_columna, 2);
 
             if(nivel_completado){
+				registrarfinal();
                 jugando=false;
             }
 
             if(jugador.vidas<=0){
                 cout<<"Te quedaste sin vidas, fin del juego."<<endl;
-				registrarFinal();
+		
                 return;
             }
         }
@@ -355,7 +400,7 @@ void iniciar_partida(bool reanudar=false){
                 break;
             }
             else if(opcion=="2"){
-                if(GuardarPartida(nivel,jugador)) return;
+                if(guardarpartida(nivel,jugador)) return;
             }
             else if(opcion=="q" || opcion=="Q"){
                 return;
@@ -373,8 +418,8 @@ void iniciar_partida(bool reanudar=false){
 //Funcion para determinar el orden del ranking
 bool comparacion_ranking(const registro_ranking& a, const registro_ranking& b){
 	if(a.nivel!=b.nivel) return a.nivel>b.nivel;
-	if(a.tesoros!=b.tesoros) return a.tesoros>b.tesoros;
-	return a.tiempo_s<b.tiempo_s;
+	if(a.tiempo_s!=b.tiempo_s) return a.tiempo_s<b.tiempo_s;
+	return a.tesoros>b.tesoros;
 }
 
 //Funcion para mostrar estadisticas y rankings a peticion
@@ -407,8 +452,9 @@ void mostrar_ranking(){
         int segundos = registros[i].tiempo_s % 60;
 		cout<<i+1<<". "<<registros[i].n_usuario;
 		cout<<" | Nivel: "<<registros[i].nivel;
-		cout<<" | Tesoros: "<<registros[i].tesoros;
-		cout<<" | Tiempo: "<<minutos<<"m "<<segundos<<"s"<<endl;
+		cout<<" | Tiempo: "<<minutos<<"m "<<segundos<<"s";
+		cout<<" | Tesoros: "<<registros[i].tesoros<<endl;
+		
 	}
 	cout<<endl;
 
