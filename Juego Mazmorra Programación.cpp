@@ -352,6 +352,7 @@ void iniciar_partida(bool reanudar=false){
 
             char tecla;
             cout<<"Mover con WASD o presionar Q para salir al menu: ";
+            cout<<endl;
 
             if(!(cin>>tecla) || tecla=='q' || tecla=='Q'){
                 return;
